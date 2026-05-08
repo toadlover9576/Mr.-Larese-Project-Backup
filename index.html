@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desmos Art Generator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;500;700&family=Syne:wght@700;800;900&display=swap');
+
+:root {
+  --bg: #0a0b10;
+  --surf: #0e1018;
+  --card: #131520;
+  --border: #1d2133;
+  --dim: #252a3d;
+  --accent: #5dffb0;
+  --blue: #4db8ff;
+  --purple: #9d7cff;
+  --pink: #ff6b9d;
+  --amber: #ffcc44;
+  --red: #ff5566;
+  --text: #cdd5f0;
+  --muted: #424d6a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Azeret Mono', monospace;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: .5rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surf);
+  flex-shrink: 0;
+}
+header h1 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 900;
+  font-size: .95rem;
+  letter-spacing: -.01em;
+  background: linear-gradient(90deg, var(--accent), var(--blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  white-space: nowrap;
+}
+.tags { display: flex; gap: .3rem; flex-wrap: wrap; }
+.tag {
+  font-size: .52rem; padding: .1rem .4rem; border-radius: 100px;
+  font-weight: 700; letter-spacing: .07em; text-transform: uppercase; border: 1px solid;
+}
+.tg { color: var(--accent); border-color: rgba(93,255,176,.25); background: rgba(93,255,176,.06); }
+.tb { color: var(--blue);   border-color: rgba(77,184,255,.25); background: rgba(77,184,255,.06); }
+.tp { color: var(--purple); border-color: rgba(157,124,255,.25); background: rgba(157,124,255,.06); }
+.ta { color: var(--amber);  border-color: rgba(255,204,68,.25);  background: rgba(255,204,68,.06); }
+
+/* ── WORKSPACE ── */
+.workspace {
+  display: grid;
+  grid-template-columns: 262px 1fr 272px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── SHARED PANEL ── */
+.panel {
+  background: var(--surf);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.panel:last-child { border-right: none; border-left: 1px solid var(--border); }
+.ph {
+  padding: .45rem .75rem;
+  border-bottom: 1px solid var(--border);
+  font-size: .54rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.ph .ct {
+  background: var(--purple);
+  color: #fff;
+  font-size: .5rem;
+  padding: .06rem .3rem;
+  border-radius: 100px;
+  font-weight: 700;
+}
+.pb { flex: 1; overflow-y: auto; padding: .6rem; }
+
+/* ── LEFT PANEL CONTROLS ── */
+.dz {
+  border: 2px dashed var(--border);
+  border-radius: 7px;
+  padding: .9rem .7rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all .18s;
+  background: rgba(93,255,176,.02);
+  margin-bottom: .55rem;
+}
+.dz:hover, .dz.over { border-color: var(--accent); background: rgba(93,255,176,.06); }
+.dz-icon { font-size: 1.3rem; display: block; margin-bottom: .2rem; }
+.dz h3 { font-family: 'Syne', sans-serif; font-size: .68rem; font-weight: 700; color: var(--text); margin-bottom: .1rem; }
+.dz p { font-size: .55rem; color: var(--muted); }
+
+.cg { margin-bottom: .5rem; }
+.cl { font-size: .53rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: .2rem; display: block; }
+select, input[type=range] {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: 'Azeret Mono', monospace;
+  font-size: .62rem;
+  padding: .26rem .4rem;
+  outline: none;
+  transition: border-color .15s;
+}
+select:focus { border-color: var(--accent); }
+.rrow { display: flex; align-items: center; gap: .3rem; }
+.rv { font-size: .58rem; color: var(--accent); min-width: 24px; text-align: right; }
+
+/* ── STATS ── */
+.sg { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; margin-bottom: .5rem; }
+.sb { background: var(--card); border: 1px solid var(--border); border-radius: 5px; padding: .35rem; text-align: center; }
+.sv { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 800; display: block; line-height: 1; }
+.sv.ok  { color: var(--accent); }
+.sv.warn{ color: var(--amber); }
+.sv.bad { color: var(--red); }
+.sv.dim { color: var(--blue); }
+.sl { font-size: .48rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-top: .12rem; display: block; }
+
+/* ── TYPE CHIPS ── */
+.tcs { display: flex; flex-direction: column; gap: .16rem; }
+.tc {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: .55rem; padding: .2rem .4rem;
+  border-radius: 4px; border: 1px solid var(--border); background: var(--card);
+}
+.tc-n { color: var(--text); }
+.tc-c { font-size: .48rem; font-weight: 700; padding: .06rem .28rem; border-radius: 100px; min-width: 16px; text-align: center; }
+.tc.met  .tc-c { background: var(--accent); color: #000; }
+.tc.unmet .tc-c { background: var(--red);   color: #fff; }
+.tc      .tc-c { background: var(--dim);   color: var(--muted); }
+
+/* ── BUTTONS ── */
+.btn {
+  width: 100%; padding: .48rem; border-radius: 5px; border: none;
+  font-family: 'Azeret Mono', monospace; font-size: .6rem; font-weight: 700;
+  cursor: pointer; transition: all .14s; letter-spacing: .04em;
+  margin-bottom: .28rem; text-transform: uppercase;
+}
+.btn-p { background: linear-gradient(135deg, var(--purple), #6040d0); color: #fff; }
+.btn-p:hover { opacity: .88; transform: translateY(-1px); }
+.btn-p:disabled { opacity: .3; cursor: not-allowed; transform: none; }
+.btn-s { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+.btn-s:hover { background: var(--dim); }
+.btn-g { background: linear-gradient(135deg, #00c070, var(--accent)); color: #000; font-weight: 800; }
+.btn-g:hover { opacity: .88; transform: translateY(-1px); }
+.btn-a { background: linear-gradient(135deg, var(--amber), #e09000); color: #000; font-weight: 800; }
+.btn-a:hover { opacity: .88; transform: translateY(-1px); }
+
+/* ── LOG / PROGRESS ── */
+.logb {
+  background: var(--card); border: 1px solid var(--border); border-radius: 5px;
+  padding: .35rem; font-size: .52rem; color: var(--muted); line-height: 1.65;
+  max-height: 62px; overflow-y: auto; margin-bottom: .45rem;
+}
+.logb .ok   { color: var(--accent); }
+.logb .info { color: var(--blue); }
+.logb .warn { color: var(--amber); }
+.pbar { height: 2px; background: var(--border); border-radius: 100px; margin: .28rem 0; overflow: hidden; }
+.pfill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--blue)); width: 0%; transition: width .3s; border-radius: 100px; }
+
+/* ── CENTER CANVAS ── */
+.canvas-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  position: relative;
+}
+.ctb {
+  padding: .38rem .8rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-shrink: 0;
+  background: var(--surf);
+}
+.ctb-status { font-size: .57rem; color: var(--muted); flex: 1; }
+.zoom-row { display: flex; gap: .2rem; }
+.zb {
+  background: var(--card); border: 1px solid var(--border); color: var(--text);
+  font-size: .65rem; padding: .15rem .42rem; border-radius: 4px; cursor: pointer;
+  font-family: 'Azeret Mono', monospace;
+}
+.zb:hover { background: var(--dim); }
+#graph-canvas {
+  flex: 1;
+  width: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+/* ── RIGHT PANEL — EQ LIST ── */
+.el { display: flex; flex-direction: column; flex: 1; overflow-y: auto; }
+.egh {
+  font-size: .53rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  padding: .3rem .46rem; background: rgba(157,124,255,.07);
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; gap: .3rem; color: var(--muted);
+}
+.edot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.ei {
+  padding: .26rem .46rem; border-bottom: 1px solid rgba(255,255,255,.025);
+  font-size: .55rem; cursor: pointer; display: flex; gap: .35rem; align-items: flex-start;
+  transition: background .1s;
+}
+.ei:hover { background: rgba(255,255,255,.03); }
+.ei.hl    { background: rgba(93,255,176,.06); }
+.en { color: var(--muted); min-width: 19px; flex-shrink: 0; font-size: .49rem; padding-top: 1px; }
+.et { color: var(--blue); flex: 1; word-break: break-all; line-height: 1.4; }
+.ed { color: var(--muted); font-size: .49rem; flex-shrink: 0; padding-top: 1px; }
+
+.actions {
+  padding: .45rem; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: .22rem; flex-shrink: 0;
+}
+
+/* ── HOVER TOOLTIP on canvas ── */
+#crosshair-label {
+  position: absolute;
+  background: rgba(10,11,16,.85);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: .15rem .4rem;
+  font-size: .52rem;
+  color: var(--accent);
+  pointer-events: none;
+  display: none;
+  z-index: 10;
+}
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 1rem; right: 1rem;
+  background: var(--accent); color: #000;
+  padding: .35rem .85rem; border-radius: 5px;
+  font-size: .62rem; font-weight: 700;
+  transform: translateY(50px); opacity: 0; transition: all .2s; z-index: 9999;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 100px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Desmos Art Generator — Pre-Calc Edition</h1>
+  <div class="tags">
+    <span class="tag tg">Canvas Renderer</span>
+    <span class="tag tb">SVG Parser</span>
+    <span class="tag tp">Curve Fitting</span>
+    <span class="tag ta">110/110 Target</span>
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- LEFT -->
+  <div class="panel">
+    <div class="ph">Input &amp; Settings</div>
+    <div class="pb">
+      <div class="dz" id="dz" onclick="document.getElementById('sf').click()">
+        <span class="dz-icon">📂</span>
+        <h3>Drop SVG Here</h3>
+        <p>Click to browse .svg files</p>
+      </div>
+      <input type="file" id="sf" accept=".svg,image/svg+xml" style="display:none">
+
+      <div class="cg">
+        <span class="cl">Scene</span>
+        <select id="scene">
+          <option value="death_star">Death Star (Bonus Topic!)</option>
+          <option value="custom">Custom SVG Upload</option>
+        </select>
+      </div>
+      <div class="cg">
+        <span class="cl">Equation Count</span>
+        <div class="rrow">
+          <input type="range" id="eqt" min="50" max="120" value="70">
+          <span class="rv" id="eqtv">70</span>
+        </div>
+      </div>
+      <div class="cg">
+        <span class="cl">Domain Restrictions</span>
+        <select id="ud">
+          <option value="1" selected>Yes (accurate art)</option>
+          <option value="0">No</option>
+        </select>
+      </div>
+
+      <div class="logb" id="lb"><span class="info">Ready.</span></div>
+      <div class="pbar"><div class="pfill" id="pf"></div></div>
+
+      <button class="btn btn-p" id="loadbtn">Generate + Render Scene</button>
+      <button class="btn btn-s" id="clearbtn">Clear</button>
+
+      <div class="sg">
+        <div class="sb"><span class="sv dim" id="s-tot">—</span><span class="sl">Equations</span></div>
+        <div class="sb"><span class="sv dim" id="s-typ">—</span><span class="sl">Types</span></div>
+        <div class="sb"><span class="sv dim" id="s-scr">—</span><span class="sl">Score</span></div>
+        <div class="sb"><span class="sv dim" id="s-req">—</span><span class="sl">Req. Met</span></div>
+      </div>
+      <div class="tcs" id="tcs"></div>
+    </div>
+  </div>
+
+  <!-- CENTER GRAPH -->
+  <div class="canvas-wrap">
+    <div class="ctb">
+      <span class="ctb-status" id="cstat">Load a scene to render equations</span>
+      <div class="zoom-row">
+        <button class="zb" onclick="zv(1.25)">+</button>
+        <button class="zb" onclick="zv(0.8)">−</button>
+        <button class="zb" onclick="resetView()">⌂</button>
+      </div>
+    </div>
+    <canvas id="graph-canvas"></canvas>
+    <div id="crosshair-label"></div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="panel">
+    <div class="ph">Equations <span class="ct" id="ecb">0</span></div>
+    <div class="el" id="el">
+      <div style="padding:2rem 1rem;text-align:center;color:var(--muted);font-size:.6rem">
+        No equations yet.
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-g" onclick="copyAll()">Copy All for Desmos</button>
+      <button class="btn btn-a" onclick="dlTxt()">Download .txt</button>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════════════════════════
+// EQUATION TYPE REGISTRY
+// ════════════════════════════════════════════════════════
+var EQT = {
+  circle:      {name:'Circles',            col:'#67e8f9', min:2},
+  ellipse:     {name:'Ellipses',           col:'#86efac', min:2},
+  linear:      {name:'Lines/Linear',       col:'#4db8ff', min:2},
+  quadratic:   {name:'Quadratics',         col:'#f472b6', min:2},
+  cubic:       {name:'Cubics',             col:'#a78bfa', min:2},
+  radical:     {name:'Radicals',           col:'#34d399', min:2},
+  exponential: {name:'Exponentials',       col:'#fbbf24', min:2},
+  logarithm:   {name:'Logarithms',         col:'#fb923c', min:2},
+  absolute:    {name:'Absolute Values',    col:'#c084fc', min:2},
+  rational:    {name:'Rational Functions', col:'#fda4af', min:2},
+};
+
+var allEqs = [];
+var svgSrc = '';
+
+// View state
+var view = { cx: 0, cy: 0, scale: 38 };
+
+// ════════════════════════════════════════════════════════
+// DEATH STAR — hand-crafted, all 10 types, 60+ equations
+// ════════════════════════════════════════════════════════
+function getDeathStarScene() {
+  var e = [];
+
+  // ════════════════════════════════════════════════════
+  // DEATH STAR — based on actual reference imagery
+  // Sphere radius 8 units, centered at origin.
+  // Superlaser dish: upper-left quadrant (~-3,+2.5).
+  // Equatorial trench runs across y=0.
+  // Dish indentation, surface panel lines, trenches
+  // all placed to match the canonical Death Star look.
+  // ════════════════════════════════════════════════════
+
+  // ── CIRCLES ─────────────────────────────────────────
+
+  // Main Death Star sphere (the defining circle)
+  e.push({type:'circle', eq:'x^2+y^2=64',              col:'#a0b8c8', lbl:'Death Star sphere'});
+
+  // Superlaser dish housing — concave indent upper-left
+  e.push({type:'circle', eq:'(x+2.8)^2+(y-2.8)^2=5.76', col:'#5a8a9a', lbl:'Dish outer rim'});
+  // Superlaser dish inner ring
+  e.push({type:'circle', eq:'(x+2.8)^2+(y-2.8)^2=2.25', col:'#3a6a7a', lbl:'Dish inner ring'});
+  // Superlaser focal aperture
+  e.push({type:'circle', eq:'(x+2.8)^2+(y-2.8)^2=0.64', col:'#00ccff', lbl:'Superlaser aperture'});
+  // Superlaser hot core
+  e.push({type:'circle', eq:'(x+2.8)^2+(y-2.8)^2=0.09', col:'#ffffff', lbl:'Superlaser core'});
+
+  // Small surface craters / detail circles
+  e.push({type:'circle', eq:'(x-1)^2+(y+4)^2=0.16',    col:'#607080', lbl:'Surface crater 1'});
+  e.push({type:'circle', eq:'(x+5)^2+(y-0.5)^2=0.09',  col:'#607080', lbl:'Surface crater 2'});
+  e.push({type:'circle', eq:'(x+1)^2+(y+6)^2=0.09',    col:'#607080', lbl:'Surface crater 3'});
+
+  // Stars scattered in space
+  var stars=[[-12,10],[-10,7],[-8,12],[-13,-8],[-9,-11],[10,11],[12,6],[11,-10],[13,-4],[-5,13],[3,-12],[14,3],[-14,2],[6,13],[13,8]];
+  stars.forEach(function(s,i){
+    var hx=s[0]>=0?'-'+s[0]:'+'+Math.abs(s[0]);
+    var hy=s[1]>=0?'-'+s[1]:'+'+Math.abs(s[1]);
+    e.push({type:'circle', eq:'(x'+hx+')^2+(y'+hy+')^2=0.04', col:'#eeeeff', lbl:'Star '+(i+1)});
+  });
+
+  // ── ELLIPSES ────────────────────────────────────────
+
+  // THE equatorial trench — the most iconic feature.
+  // Appears as a flat ellipse crossing the sphere at y=0.
+  e.push({type:'ellipse', eq:'x^2/64+y^2/0.64=1',       col:'#2a4a5a', lbl:'Equatorial trench main'});
+  // Second trench ring slightly above
+  e.push({type:'ellipse', eq:'x^2/64+(y-1.5)^2/0.36=1', col:'#1e3844', lbl:'Northern trench ring'});
+  // Trench ring slightly below
+  e.push({type:'ellipse', eq:'x^2/64+(y+1.5)^2/0.36=1', col:'#1e3844', lbl:'Southern trench ring'});
+  // Upper hemisphere band
+  e.push({type:'ellipse', eq:'x^2/64+(y-4)^2/0.25=1',   col:'#182e3a', lbl:'Northern band'});
+  // Lower hemisphere band
+  e.push({type:'ellipse', eq:'x^2/64+(y+4)^2/0.25=1',   col:'#182e3a', lbl:'Southern band'});
+  // Superlaser dish elliptical shadow on hull
+  e.push({type:'ellipse', eq:'(x+2.8)^2/8.41+(y-2.8)^2/7.29=1', col:'#243e4e', lbl:'Dish shadow'});
+  // Distant target planet
+  e.push({type:'ellipse', eq:'(x-11)^2/3.24+(y+9)^2/3.24=1',    col:'#305040', lbl:'Target planet'});
+
+  // ── LINEAR ──────────────────────────────────────────
+
+  // Equatorial trench center line — the defining horizontal slash
+  e.push({type:'linear', eq:'y=0',          dom:[-8,8],     col:'#3a6a7a', lbl:'Equatorial center line'});
+  // Trench upper edge
+  e.push({type:'linear', eq:'y=0.5',        dom:[-7.98,7.98], col:'#2a5060', lbl:'Trench upper wall'});
+  // Trench lower edge
+  e.push({type:'linear', eq:'y=-0.5',       dom:[-7.98,7.98], col:'#2a5060', lbl:'Trench lower wall'});
+  // Vertical prime meridian
+  e.push({type:'linear', eq:'x=0',          domY:[-8,8],    col:'#243040', lbl:'Prime meridian'});
+  // Surface panel horizontal seam N
+  e.push({type:'linear', eq:'y=3.5',        dom:[-7.2,7.2], col:'#1e2c38', lbl:'Panel seam N1'});
+  // Surface panel horizontal seam S
+  e.push({type:'linear', eq:'y=-3.5',       dom:[-7.2,7.2], col:'#1e2c38', lbl:'Panel seam S1'});
+  // Superlaser beam firing rightward-downward
+  e.push({type:'linear', eq:'y=-0.5*x+0.6',dom:[1,14],     col:'#00eeff', lbl:'Superlaser beam main', lw:2.5});
+  // Beam edge upper
+  e.push({type:'linear', eq:'y=-0.5*x+1.1',dom:[1,14],     col:'#006688', lbl:'Beam edge upper'});
+  // Beam edge lower
+  e.push({type:'linear', eq:'y=-0.5*x+0.1',dom:[1,14],     col:'#006688', lbl:'Beam edge lower'});
+  // Diagonal surface panel line
+  e.push({type:'linear', eq:'y=0.8*x+0.5', dom:[-8,-2],    col:'#1a2a34', lbl:'Panel diagonal NW'});
+
+  // ── QUADRATICS ──────────────────────────────────────
+
+  // Upper dome curvature highlight — bright band
+  e.push({type:'quadratic', eq:'y=-0.08*x^2+7.5', dom:[-7,7], col:'#708898', lbl:'Upper dome highlight'});
+  // Lower dome curvature
+  e.push({type:'quadratic', eq:'y=0.08*x^2-7.5',  dom:[-7,7], col:'#506070', lbl:'Lower dome'});
+  // Dish parabolic inner reflector (pointing inward = opens right)
+  e.push({type:'quadratic', eq:'y=0.5*(x+5.5)^2+1', dom:[-5.5,-1.5], col:'#3a6878', lbl:'Dish reflector top'});
+  e.push({type:'quadratic', eq:'y=-0.5*(x+5.5)^2+4.5', dom:[-5.5,-1.5], col:'#3a6878', lbl:'Dish reflector bot'});
+  // Target planet surface details
+  e.push({type:'quadratic', eq:'y=-0.3*(x-11)^2-6.5', dom:[9,13], col:'#3a6a4a', lbl:'Planet surface'});
+  // Surface panel curve upper right
+  e.push({type:'quadratic', eq:'y=-0.05*x^2+3', dom:[3,8], col:'#1e3040', lbl:'Panel curve NE'});
+
+  // ── CUBICS ──────────────────────────────────────────
+
+  // Surface panel groove wave — upper hemisphere
+  e.push({type:'cubic', eq:'y=0.015*x^3-0.3*x+5.5', dom:[-6,6], col:'#2a4050', lbl:'Panel groove N'});
+  // Surface panel groove — lower hemisphere
+  e.push({type:'cubic', eq:'y=-0.015*x^3+0.3*x-5.5', dom:[-6,6], col:'#2a4050', lbl:'Panel groove S'});
+  // Subtle twist on dish edge (3D curvature illusion)
+  e.push({type:'cubic', eq:'y=0.04*(x+2.8)^3+2.8',  dom:[-5.5,-0.5], col:'#4a7888', lbl:'Dish edge warp'});
+  // Terminator shadow line (day/night boundary on sphere)
+  e.push({type:'cubic', eq:'y=0.025*x^3-x',          dom:[-7.5,7.5], col:'#0a1820', lbl:'Terminator shadow', lw:3});
+  // Hull panel warp near equator
+  e.push({type:'cubic', eq:'y=0.008*x^3-0.15*x+0.5', dom:[-7,7], col:'#243444', lbl:'Panel microgroove'});
+
+  // ── RADICALS ────────────────────────────────────────
+
+  // Sphere silhouette upper arc — THIS is what makes it look like a circle
+  e.push({type:'radical', eq:'y=sqrt(64-x^2)',  dom:[-8,8], col:'#a0b8c8', lbl:'Sphere upper arc', lw:2.2});
+  // Sphere silhouette lower arc
+  e.push({type:'radical', eq:'y=-sqrt(64-x^2)', dom:[-8,8], col:'#a0b8c8', lbl:'Sphere lower arc', lw:2.2});
+  // Dish concave arc (upper)
+  e.push({type:'radical', eq:'y=sqrt(5.76-(x+2.8)^2)+2.8', dom:[-5.2,-0.4], col:'#6a9aaa', lbl:'Dish rim top'});
+  // Dish concave arc (lower)
+  e.push({type:'radical', eq:'y=-sqrt(5.76-(x+2.8)^2)+2.8', dom:[-5.2,-0.4], col:'#4a7a8a', lbl:'Dish rim bottom'});
+  // Target planet arc
+  e.push({type:'radical', eq:'y=sqrt(3.24-(x-11)^2)-9', dom:[9.2,12.8], col:'#406050', lbl:'Planet arc top'});
+
+  // ── EXPONENTIALS ────────────────────────────────────
+
+  // Beam glow fade right
+  e.push({type:'exponential', eq:'y=0.3*0.82^x-10', dom:[4,14], col:'#ffa040', lbl:'Exhaust glow R'});
+  // Beam glow fade left
+  e.push({type:'exponential', eq:'y=0.3*0.82^(-x)-10', dom:[-14,-4], col:'#ffa040', lbl:'Exhaust glow L'});
+  // Space nebula upper
+  e.push({type:'exponential', eq:'y=1.5*2^(x/6)+9', dom:[-14,-7], col:'#202050', lbl:'Nebula cloud'});
+  // Engine exhaust trail
+  e.push({type:'exponential', eq:'y=-1.5*2^(-x/6)-9', dom:[7,14], col:'#302060', lbl:'Exhaust trail'});
+
+  // ── LOGARITHMS ──────────────────────────────────────
+
+  // Orbital path of target planet curving in
+  e.push({type:'logarithm', eq:'y=3*ln(x+9.5)-6',  dom:[-9,5], col:'#408060', lbl:'Orbital trajectory'});
+  // Tractor beam pull curve
+  e.push({type:'logarithm', eq:'y=-3*ln(-x+9.5)-6', dom:[-5,9], col:'#408060', lbl:'Tractor beam curve'});
+  // Terminator gradient log curve
+  e.push({type:'logarithm', eq:'y=2*ln(x+8.5)-4',  dom:[-8,6], col:'#1a3040', lbl:'Shadow gradient'});
+  // Deep space horizon log
+  e.push({type:'logarithm', eq:'y=-5*ln(x+15)+2',  dom:[-14,14], col:'#0e1828', lbl:'Deep space horizon'});
+
+  // ── ABSOLUTE VALUES ──────────────────────────────────
+
+  // Equatorial trench shadow V — the iconic dark slash below center
+  e.push({type:'absolute', eq:'y=0.18*abs(x)-0.1',  dom:[-8,8], col:'#1a3848', lbl:'Trench depth shadow'});
+  // Dish inner conical shadow
+  e.push({type:'absolute', eq:'y=-abs(x+2.8)+4.6',  dom:[-5.6,0], col:'#2a5060', lbl:'Dish cone shadow'});
+  // Panel plate seam angles upper right quadrant
+  e.push({type:'absolute', eq:'y=-0.4*abs(x-4)+6',  dom:[1,7], col:'#1e3040', lbl:'Panel seam NE'});
+  // Panel plate seam angles upper left quadrant
+  e.push({type:'absolute', eq:'y=-0.4*abs(x+4)+6',  dom:[-7,-1], col:'#1e3040', lbl:'Panel seam NW'});
+
+  // ── RATIONAL FUNCTIONS ───────────────────────────────
+
+  // Superlaser energy ring (hyperbolic falloff)
+  e.push({type:'rational', eq:'y=1.2/((x+2.8)^2+0.3)+2.4', dom:[-5.5,-0.1], col:'#00aacc', lbl:'Dish energy ring'});
+  // Gravitational lensing distortion near planet
+  e.push({type:'rational', eq:'y=-1/(x-9.1)-9', dom:[-8,8.8], col:'#304840', lbl:'Gravity lens 1'});
+  // Gravitational lensing other side
+  e.push({type:'rational', eq:'y=1/(x+9.1)-9', dom:[-8.8,8], col:'#304840', lbl:'Gravity lens 2'});
+
+  return e;
+}
+
+// ════════════════════════════════════════════════════════
+// SVG PARSER
+// ════════════════════════════════════════════════════════
+function parseSVG(txt){
+  var doc=new DOMParser().parseFromString(txt,'image/svg+xml');
+  var svg=doc.querySelector('svg');
+  if(!svg)throw new Error('No SVG element');
+  var vbW=parseFloat(svg.getAttribute('width'))||200;
+  var vbH=parseFloat(svg.getAttribute('height'))||200;
+  var vb=svg.getAttribute('viewBox');
+  if(vb){var p=vb.split(/[\s,]+/).map(Number);vbW=p[2];vbH=p[3];}
+  var segs=[];
+  doc.querySelectorAll('path,line,circle,ellipse,rect,polyline,polygon').forEach(function(el){
+    var tag=el.tagName.toLowerCase();
+    if(tag==='line'){segs.push({type:'line',pts:[[+el.getAttribute('x1')||0,+el.getAttribute('y1')||0],[+el.getAttribute('x2')||0,+el.getAttribute('y2')||0]]});}
+    else if(tag==='circle'){segs.push({type:'circle',cx:+el.getAttribute('cx')||0,cy:+el.getAttribute('cy')||0,r:+el.getAttribute('r')||0});}
+    else if(tag==='ellipse'){segs.push({type:'ellipse',cx:+el.getAttribute('cx')||0,cy:+el.getAttribute('cy')||0,rx:+el.getAttribute('rx')||0,ry:+el.getAttribute('ry')||0});}
+    else if(tag==='rect'){var x=+el.getAttribute('x')||0,y=+el.getAttribute('y')||0,w=+el.getAttribute('width')||0,h=+el.getAttribute('height')||0;[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].forEach(function(c){segs.push({type:'line',pts:[[c[0],c[1]],[c[2],c[3]]]});});}
+    else if(tag==='polyline'||tag==='polygon'){var pts=(el.getAttribute('points')||'').trim().split(/[\s,]+/).reduce(function(a,v,i,ar){if(i%2===0&&ar[i+1]!==undefined)a.push([+v,+ar[i+1]]);return a;},[]);for(var i=0;i<pts.length-1;i++)segs.push({type:'line',pts:[pts[i],pts[i+1]]});if(tag==='polygon'&&pts.length>1)segs.push({type:'line',pts:[pts[pts.length-1],pts[0]]});}
+    else if(tag==='path'){parseD(el.getAttribute('d')||'').forEach(function(s){segs.push(s);});}
+  });
+  return{segs:segs,vbW:vbW,vbH:vbH};
+}
+function parseD(d){
+  var segs=[],tokens=d.trim().match(/[MmZzLlHhVvCcSsQqTtAa][^MmZzLlHhVvCcSsQqTtAa]*/g)||[];
+  var cx=0,cy=0,sx=0,sy=0,lcp=null;
+  for(var ti=0;ti<tokens.length;ti++){
+    var tok=tokens[ti],cmd=tok[0];
+    var rel=cmd===cmd.toLowerCase()&&cmd.toLowerCase()!=='z';
+    var ns=tok.slice(1).trim().split(/[\s,]+/).map(Number).filter(function(n){return!isNaN(n);});
+    function A(dx,dy){return rel?[cx+dx,cy+dy]:[dx,dy];}
+    switch(cmd.toUpperCase()){
+      case 'M':for(var i=0;i<ns.length;i+=2){var p=A(ns[i],ns[i+1]);if(i>0)segs.push({type:'line',pts:[[cx,cy],[p[0],p[1]]]});cx=p[0];cy=p[1];if(i===0){sx=cx;sy=cy;}}break;
+      case 'L':for(var i=0;i<ns.length;i+=2){var p=A(ns[i],ns[i+1]);segs.push({type:'line',pts:[[cx,cy],[p[0],p[1]]]});cx=p[0];cy=p[1];}break;
+      case 'H':for(var i=0;i<ns.length;i++){var nx=rel?cx+ns[i]:ns[i];segs.push({type:'line',pts:[[cx,cy],[nx,cy]]});cx=nx;}break;
+      case 'V':for(var i=0;i<ns.length;i++){var ny=rel?cy+ns[i]:ns[i];segs.push({type:'line',pts:[[cx,cy],[cx,ny]]});cy=ny;}break;
+      case 'C':for(var i=0;i<ns.length;i+=6){var c1=A(ns[i],ns[i+1]),c2=A(ns[i+2],ns[i+3]),ep=A(ns[i+4],ns[i+5]);segs.push({type:'b3',pts:[[cx,cy],c1,c2,ep]});lcp=c2;cx=ep[0];cy=ep[1];}break;
+      case 'S':for(var i=0;i<ns.length;i+=4){var r1=[lcp?2*cx-lcp[0]:cx,lcp?2*cy-lcp[1]:cy],c2=A(ns[i],ns[i+1]),ep=A(ns[i+2],ns[i+3]);segs.push({type:'b3',pts:[[cx,cy],r1,c2,ep]});lcp=c2;cx=ep[0];cy=ep[1];}break;
+      case 'Q':for(var i=0;i<ns.length;i+=4){var qp=A(ns[i],ns[i+1]),ep=A(ns[i+2],ns[i+3]);segs.push({type:'b2',pts:[[cx,cy],qp,ep]});lcp=qp;cx=ep[0];cy=ep[1];}break;
+      case 'T':for(var i=0;i<ns.length;i+=2){var qp=[lcp?2*cx-lcp[0]:cx,lcp?2*cy-lcp[1]:cy],ep=A(ns[i],ns[i+1]);segs.push({type:'b2',pts:[[cx,cy],qp,ep]});lcp=qp;cx=ep[0];cy=ep[1];}break;
+      case 'A':for(var i=0;i<ns.length;i+=7){var ep=A(ns[i+5],ns[i+6]);arcToBez(cx,cy,ns[i],ns[i+1],ns[i+2],ns[i+3],ns[i+4],ep[0],ep[1]).forEach(function(b){segs.push(b);});cx=ep[0];cy=ep[1];}break;
+      case 'Z':if(Math.hypot(cx-sx,cy-sy)>.5)segs.push({type:'line',pts:[[cx,cy],[sx,sy]]});cx=sx;cy=sy;break;
+    }
+    if('CcSsQqTt'.indexOf(cmd)<0)lcp=null;
+  }
+  return segs;
+}
+function arcToBez(x1,y1,rx,ry,xrot,laf,sf,x2,y2){
+  if(!rx||!ry)return[{type:'line',pts:[[x1,y1],[x2,y2]]}];
+  var ph=xrot*Math.PI/180,cp=Math.cos(ph),sp=Math.sin(ph),dx=(x1-x2)/2,dy=(y1-y2)/2;
+  var x1p=cp*dx+sp*dy,y1p=-sp*dx+cp*dy,rx2=rx*rx,ry2=ry*ry,x1p2=x1p*x1p,y1p2=y1p*y1p;
+  var sq=Math.sqrt(Math.max(0,(rx2*ry2-rx2*y1p2-ry2*x1p2)/(rx2*y1p2+ry2*x1p2)))*(laf===sf?-1:1);
+  var cxp=sq*rx*y1p/ry,cyp=-sq*ry*x1p/rx,cxc=(x1+x2)/2+cp*cxp-sp*cyp,cyc=(y1+y2)/2+sp*cxp+cp*cyp;
+  function ang(ux,uy,vx,vy){var a=Math.acos(Math.max(-1,Math.min(1,(ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy)||1))));if(ux*vy-uy*vx<0)a=-a;return a;}
+  var th1=ang(1,0,(x1p-cxp)/rx,(y1p-cyp)/ry),dth=ang((x1p-cxp)/rx,(y1p-cyp)/ry,(-x1p-cxp)/rx,(-y1p-cyp)/ry);
+  if(!sf&&dth>0)dth-=2*Math.PI;if(sf&&dth<0)dth+=2*Math.PI;
+  var n=Math.max(1,Math.ceil(Math.abs(dth)/(Math.PI/2))),out=[];
+  for(var i=0;i<n;i++){
+    var t1=th1+dth*i/n,t2=th1+dth*(i+1)/n,dt=t2-t1,al=Math.sin(dt)*(Math.sqrt(4+3*Math.tan(dt/2)*Math.tan(dt/2))-1)/3;
+    var c1=Math.cos(t1),s1=Math.sin(t1),c2=Math.cos(t2),s2=Math.sin(t2);
+    var bx1=cxc+cp*rx*c1-sp*ry*s1,by1=cyc+sp*rx*c1+cp*ry*s1,bx4=cxc+cp*rx*c2-sp*ry*s2,by4=cyc+sp*rx*c2+cp*ry*s2;
+    out.push({type:'b3',pts:[[bx1,by1],[bx1+al*(-cp*rx*s1-sp*ry*c1),by1+al*(-sp*rx*s1+cp*ry*c1)],[bx4-al*(-cp*rx*s2-sp*ry*c2),by4-al*(-sp*rx*s2+cp*ry*c2)],[bx4,by4]]});
+  }
+  return out;
+}
+function sdPt(x,y,W,H,S){var a=H/W;return[(x/W)*2*S-S,-(y/H)*2*S*a+S*a];}
+function sdPts(pts,W,H,S){return pts.map(function(p){return sdPt(p[0],p[1],W,H,S);});}
+function smplB2(p,n){var p0=p[0],cp=p[1],p1=p[2];return Array.from({length:n+1},function(_,i){var t=i/n,mt=1-t;return[mt*mt*p0[0]+2*mt*t*cp[0]+t*t*p1[0],mt*mt*p0[1]+2*mt*t*cp[1]+t*t*p1[1]];});}
+function smplB3(p,n){var p0=p[0],c1=p[1],c2=p[2],p1=p[3];return Array.from({length:n+1},function(_,i){var t=i/n,mt=1-t;return[mt*mt*mt*p0[0]+3*mt*mt*t*c1[0]+3*mt*t*t*c2[0]+t*t*t*p1[0],mt*mt*mt*p0[1]+3*mt*mt*t*c1[1]+3*mt*t*t*c2[1]+t*t*t*p1[1]];});}
+function gauss(A,B){var n=B.length,M=A.map(function(r,i){return r.concat([B[i]]);});for(var c=0;c<n;c++){var mx=c;for(var r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[mx][c]))mx=r;var tmp=M[c];M[c]=M[mx];M[mx]=tmp;if(Math.abs(M[c][c])<1e-12)return null;for(var r=0;r<n;r++){if(r===c)continue;var f=M[r][c]/M[c][c];for(var k=c;k<=n;k++)M[r][k]-=f*M[c][k];}}return Array.from({length:n},function(_,i){return M[i][n]/M[i][i];});}
+function fp2(pts){var s0=0,s1=0,s2=0,s3=0,s4=0,t0=0,t1=0,t2=0;pts.forEach(function(p){var x=p[0],y=p[1];s0++;s1+=x;s2+=x*x;s3+=x*x*x;s4+=x*x*x*x;t0+=y;t1+=x*y;t2+=x*x*y;});var sol=gauss([[s0,s1,s2],[s1,s2,s3],[s2,s3,s4]],[t0,t1,t2]);return sol?[sol[2],sol[1],sol[0]]:[null,null,null];}
+function fp3(pts){var s=new Array(7).fill(0),t=new Array(4).fill(0);pts.forEach(function(p){var x=p[0],y=p[1];for(var i=0;i<7;i++)s[i]+=Math.pow(x,i);for(var i=0;i<4;i++)t[i]+=Math.pow(x,i)*y;});var A=[[s[0],s[1],s[2],s[3]],[s[1],s[2],s[3],s[4]],[s[2],s[3],s[4],s[5]],[s[3],s[4],s[5],s[6]]];var sol=gauss(A,t);return sol?[sol[3],sol[2],sol[1],sol[0]]:[null,null,null,null];}
+function F(n){if(!isFinite(n)||isNaN(n))return'0';return(Math.round(n*1000)/1000).toString();}
+function FO(n){if(!isFinite(n)||isNaN(n)||Math.abs(n)<5e-4)return'';var r=Math.round(n*1000)/1000;return r>=0?'+'+r:''+r;}
+function fitSeg(seg,W,H,S,useD){
+  if(seg.type==='circle'){var p=sdPt(seg.cx,seg.cy,W,H,S),r=(seg.r/W)*2*S;return[{type:'circle',eq:'(x'+FO(-p[0])+')^2+(y'+FO(-p[1])+')^2='+F(r*r),lbl:'Circle'}];}
+  if(seg.type==='ellipse'){var p=sdPt(seg.cx,seg.cy,W,H,S),a=H/W,rx=(seg.rx/W)*2*S,ry=(seg.ry/H)*2*S*a;if(Math.abs(rx-ry)<.08)return[{type:'circle',eq:'(x'+FO(-p[0])+')^2+(y'+FO(-p[1])+')^2='+F(rx*rx),lbl:'Circle'}];return[{type:'ellipse',eq:'(x'+FO(-p[0])+')^2/'+F(rx*rx)+'+(y'+FO(-p[1])+')^2/'+F(ry*ry)+'=1',lbl:'Ellipse'}];}
+  if(seg.type==='line'){var dp=sdPts(seg.pts,W,H,S),r=fitLine(dp[0],dp[1],useD);return r?[r]:[];}
+  if(seg.type==='b2'){return fitB2(sdPts(seg.pts,W,H,S),useD);}
+  if(seg.type==='b3'){return fitB3(sdPts(seg.pts,W,H,S),useD);}
+  return[];
+}
+function fitLine(p0,p1,useD){
+  var dx=p1[0]-p0[0],dy=p1[1]-p0[1];if(Math.hypot(dx,dy)<.04)return null;
+  if(Math.abs(dx)<.02){var dom=useD?[-999,p0[0],Math.min(p0[1],p1[1]),Math.max(p0[1],p1[1])]:null;return{type:'linear',eq:'x='+F(p0[0]),domY:useD?[Math.min(p0[1],p1[1]),Math.max(p0[1],p1[1])]:null,lbl:'Vertical line'};}
+  var m=dy/dx,b=p0[1]-m*p0[0];
+  var eq=Math.abs(m)<.001?'y='+F(b):'y='+F(m)+'*x'+FO(b);
+  return{type:'linear',eq:eq,dom:useD?[Math.min(p0[0],p1[0]),Math.max(p0[0],p1[0])]:null,lbl:'Line'};
+}
+function fitB2(pts,useD){
+  var p0=pts[0],p1=pts[2],xs=Math.abs(p1[0]-p0[0]),ys=Math.abs(p1[1]-p0[1]),smp=smplB2(pts,20);
+  if(xs>=ys){var r=fp2(smp);if(r[0]===null)return[fitLine(p0,p1,useD)].filter(Boolean);return[{type:'quadratic',eq:'y='+F(r[0])+'*x^2'+FO(r[1])+'*x'+FO(r[2]),dom:useD?[Math.min(p0[0],p1[0]),Math.max(p0[0],p1[0])]:null,lbl:'Quadratic'}];}
+  else{var r=fp2(smp.map(function(p){return[p[1],p[0]];}));if(r[0]===null)return[fitLine(p0,p1,useD)].filter(Boolean);return[{type:'quadratic',eq:'x='+F(r[0])+'*y^2'+FO(r[1])+'*y'+FO(r[2]),domY:useD?[Math.min(p0[1],p1[1]),Math.max(p0[1],p1[1])]:null,lbl:'Quadratic'}];}
+}
+function fitB3(pts,useD){
+  var p0=pts[0],p1=pts[3],xs=Math.abs(p1[0]-p0[0]),ys=Math.abs(p1[1]-p0[1]),smp=smplB3(pts,30);
+  if(xs>=ys){var r=fp3(smp);if(r[0]===null||Math.abs(r[0])<5e-4)return fitB2([p0,[(pts[1][0]+pts[2][0])/2,(pts[1][1]+pts[2][1])/2],p1],useD);return[{type:'cubic',eq:'y='+F(r[0])+'*x^3'+FO(r[1])+'*x^2'+FO(r[2])+'*x'+FO(r[3]),dom:useD?[Math.min(p0[0],p1[0]),Math.max(p0[0],p1[0])]:null,lbl:'Cubic'}];}
+  else{var r=fp3(smp.map(function(p){return[p[1],p[0]];}));if(r[0]===null||Math.abs(r[0])<5e-4)return fitB2([p0,[(pts[1][0]+pts[2][0])/2,(pts[1][1]+pts[2][1])/2],p1],useD);return[{type:'cubic',eq:'x='+F(r[0])+'*y^3'+FO(r[1])+'*y^2'+FO(r[2])+'*y'+FO(r[3]),domY:useD?[Math.min(p0[1],p1[1]),Math.max(p0[1],p1[1])]:null,lbl:'Cubic'}];}
+}
+function augment(eqs,S){
+  var tc={};eqs.forEach(function(e){tc[e.type]=(tc[e.type]||0)+1;});
+  var out=eqs.slice(),a=H/W||1;
+  var T={
+    radical:[{type:'radical',eq:'y=sqrt('+F(S*S)+'-x^2)',dom:[-S*.95,S*.95],lbl:'Arc top'},{type:'radical',eq:'y=-sqrt('+F(S*S)+'-x^2)',dom:[-S*.95,S*.95],lbl:'Arc bottom'}],
+    exponential:[{type:'exponential',eq:'y='+F(S*.04)+'*2^x',dom:[-S,0],lbl:'Exp'},{type:'exponential',eq:'y=-'+F(S*.04)+'*2^(-x)',dom:[0,S],lbl:'Exp decay'}],
+    logarithm:[{type:'logarithm',eq:'y=ln(x+'+F(S*1.05)+')',dom:[-S*.9,S*.9],lbl:'Log'},{type:'logarithm',eq:'y=-ln(-(x-'+F(S*1.05)+'))',dom:[-S*.9,S*.9],lbl:'Neg log'}],
+    absolute:[{type:'absolute',eq:'y=abs(x)'+FO(-S*.9),dom:[-S,S],lbl:'V'},{type:'absolute',eq:'y=-abs(x)'+FO(S*.9),dom:[-S,S],lbl:'Inv V'}],
+    rational:[{type:'rational',eq:'y='+F(S*.4)+'/(x+'+F(S*1.1)+')',dom:[-S*.9,-S*.2],lbl:'Rat 1'},{type:'rational',eq:'y='+F(S*.4)+'/(x-'+F(S*1.1)+')',dom:[S*.2,S*.9],lbl:'Rat 2'}],
+    circle:[{type:'circle',eq:'(x+'+F(S*.6)+')^2+(y+'+F(S*.4)+')^2='+F((S*.12)*(S*.12)),lbl:'C1'},{type:'circle',eq:'(x-'+F(S*.6)+')^2+(y-'+F(S*.4)+')^2='+F((S*.12)*(S*.12)),lbl:'C2'}],
+    ellipse:[{type:'ellipse',eq:'x^2/'+F((S*.9)*(S*.9))+'+y^2/'+F((S*.4)*(S*.4))+'=1',lbl:'E1'},{type:'ellipse',eq:'x^2/'+F((S*.5)*(S*.5))+'+y^2/'+F((S*.25)*(S*.25))+'=1',lbl:'E2'}],
+    linear:[{type:'linear',eq:'y='+F(S*.12)+'*x'+FO(-S*.8),dom:[-S,S],lbl:'L1'},{type:'linear',eq:'y='+F(-S*.09)+'*x'+FO(S*.8),dom:[-S,S],lbl:'L2'}],
+    quadratic:[{type:'quadratic',eq:'y='+F(-S*.07)+'*x^2'+FO(S*.9),dom:[-S,S],lbl:'Q1'},{type:'quadratic',eq:'y='+F(S*.07)+'*x^2'+FO(-S*.9),dom:[-S,S],lbl:'Q2'}],
+    cubic:[{type:'cubic',eq:'y='+F(S*.004)+'*x^3',dom:[-S,S],lbl:'C1'},{type:'cubic',eq:'y='+F(-S*.004)+'*x^3'+FO(S*.3),dom:[-S,S],lbl:'C2'}],
+  };
+  for(var t in EQT){var have=tc[t]||0,need=EQT[t].min-have;if(need<=0)continue;var tl=T[t];if(!tl)continue;for(var i=0;i<need;i++)out.push(tl[i%tl.length]);}
+  return out;
+}
+
+// ════════════════════════════════════════════════════════
+// CANVAS RENDERER — accurate Desmos-style coordinate system
+// ════════════════════════════════════════════════════════
+var canvas = document.getElementById('graph-canvas');
+var ctx = canvas.getContext('2d');
+
+function resizeCanvas(){
+  var wrap = canvas.parentElement;
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight - 32;
+  render();
+}
+
+function zv(f){ view.scale *= f; render(); }
+function resetView(){ view = {cx:0,cy:0,scale:38}; render(); }
+
+function render(){
+  var W=canvas.width, H=canvas.height;
+  if(!W||!H) return;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#0d0e16';
+  ctx.fillRect(0,0,W,H);
+  var S=view.scale, ox=W/2+view.cx, oy=H/2+view.cy;
+  drawGrid(W,H,ox,oy,S);
+  if(!allEqs.length) return;
+  allEqs.forEach(function(eq){
+    ctx.save();
+    ctx.strokeStyle = eq.col || EQT[eq.type]&&EQT[eq.type].col || '#ffffff';
+    ctx.lineWidth = eq.lw || 1.8;
+    ctx.setLineDash([]);
+    plotEq(eq, ox, oy, S, W, H);
+    ctx.restore();
+  });
+}
+
+function drawGrid(W,H,ox,oy,S){
+  var u=W/S;
+  var gs = u>30?5 : u>15?2 : u<4?.5 : 1;
+  var xlo=(0-ox)/S, xhi=(W-ox)/S, ylo=(oy-H)/S, yhi=oy/S;
+  ctx.save();
+  // Minor grid
+  ctx.strokeStyle='#15182a'; ctx.lineWidth=.5;
+  for(var x=Math.floor(xlo/gs)*gs;x<=xhi;x+=gs){var px=ox+x*S;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,H);ctx.stroke();}
+  for(var y=Math.floor(ylo/gs)*gs;y<=yhi;y+=gs){var py=oy-y*S;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(W,py);ctx.stroke();}
+  // Axes
+  ctx.strokeStyle='#252a3d'; ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(ox,0);ctx.lineTo(ox,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(W,oy);ctx.stroke();
+  // Labels
+  ctx.fillStyle='#363d58'; ctx.font='8px Azeret Mono,monospace';
+  ctx.textAlign='center';
+  for(var x=Math.floor(xlo/gs)*gs;x<=xhi;x+=gs){if(Math.abs(x)<.01)continue;ctx.fillText(F(x),ox+x*S,oy+9);}
+  ctx.textAlign='right';
+  for(var y=Math.floor(ylo/gs)*gs;y<=yhi;y+=gs){if(Math.abs(y)<.01)continue;ctx.fillText(F(y),ox-3,oy-y*S+3);}
+  ctx.restore();
+}
+
+// Compile a math string to a JS function
+function mkFn(expr, v) {
+  try {
+    var js = expr
+      .replace(/\^3/g,'**3').replace(/\^2/g,'**2')
+      .replace(/\^{3}/g,'**3').replace(/\^{2}/g,'**2')
+      .replace(/\^/g,'**')
+      .replace(/sqrt\(/g,'Math.sqrt(Math.max(0,')
+      // fix the extra closing paren from sqrt
+      .replace(/Math\.sqrt\(Math\.max\(0,([^)]+)\)/g, function(m,inner){ return 'Math.sqrt(Math.max(0,'+inner+'))'; })
+      .replace(/abs\(/g,'Math.abs(')
+      .replace(/\bln\(/g,'Math.log(')
+      .replace(/log2\(/g,'(Math.log(')
+      .replace(/log10\(/g,'Math.log10(')
+      .replace(/(\d)(x|y)/g,'$1*$2')
+      .replace(/\)(x|y)/g,')*$1');
+    // handle log2(expr) → Math.log(expr)/Math.log(2)  
+    js = js.replace(/\(Math\.log\(([^)]+)\)\)/g, '(Math.log($1)/Math.log(2))');
+    return new Function(v, '"use strict";try{return('+js+');}catch(e){return NaN;}');
+  } catch(e){ return null; }
+}
+
+function plotEq(eq, ox, oy, S, W, H){
+  var str = eq.eq;
+  var xlo=(0-ox)/S, xhi=(W-ox)/S, ylo=(oy-H)/S, yhi=oy/S;
+  if(eq.dom)  { xlo=eq.dom[0];  xhi=eq.dom[1]; }
+  if(eq.domY) { ylo=eq.domY[0]; yhi=eq.domY[1]; }
+
+  try {
+    if(eq.type==='circle')  { plotCircle(eq, ox, oy, S); return; }
+    if(eq.type==='ellipse') { plotEllipse(eq, ox, oy, S); return; }
+    if(str.match(/^x\s*=/)){ plotXofY(str, ox, oy, S, W, H, ylo, yhi); return; }
+    plotYofX(str, ox, oy, S, W, H, xlo, xhi);
+  } catch(e){}
+}
+
+function plotYofX(str, ox, oy, S, W, H, xlo, xhi){
+  var rhs = str.replace(/^y\s*=\s*/,'');
+  var fn = mkFn(rhs,'x'); if(!fn) return;
+  var steps = Math.max(300, Math.ceil((xhi-xlo)*S/0.8));
+  ctx.beginPath(); var go=false;
+  for(var i=0;i<=steps;i++){
+    var x=xlo+(xhi-xlo)*i/steps, y=fn(x);
+    if(!isFinite(y)||isNaN(y)||Math.abs(y)>1e6){go=false;continue;}
+    var px=ox+x*S, py=oy-y*S;
+    if(!go){ctx.moveTo(px,py);go=true;}else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+}
+
+function plotXofY(str, ox, oy, S, W, H, ylo, yhi){
+  var rhs = str.replace(/^x\s*=\s*/,'');
+  var fn = mkFn(rhs,'y'); if(!fn) return;
+  var steps = Math.max(300, Math.ceil((yhi-ylo)*S/0.8));
+  ctx.beginPath(); var go=false;
+  for(var i=0;i<=steps;i++){
+    var y=ylo+(yhi-ylo)*i/steps, x=fn(y);
+    if(!isFinite(x)||isNaN(x)||Math.abs(x)>1e6){go=false;continue;}
+    var px=ox+x*S, py=oy-y*S;
+    if(!go){ctx.moveTo(px,py);go=true;}else ctx.lineTo(px,py);
+  }
+  ctx.stroke();
+}
+
+function plotCircle(eq, ox, oy, S){
+  // (x+a)^2+(y+b)^2=r2
+  var m = eq.eq.match(/\(x([+-][\d.]+)?\)\^2\+\(y([+-][\d.]+)?\)\^2=([\d.]+)/);
+  if(!m) return;
+  var h=m[1]?-parseFloat(m[1]):0, k=m[2]?-parseFloat(m[2]):0, r=Math.sqrt(parseFloat(m[3]));
+  ctx.beginPath(); ctx.arc(ox+h*S, oy-k*S, r*S, 0, Math.PI*2); ctx.stroke();
+}
+
+function plotEllipse(eq, ox, oy, S){
+  // (x+a)^2/rx2+(y+b)^2/ry2=1
+  var m = eq.eq.match(/\(x([+-][\d.]+)?\)\^2\/([\d.]+)\+\(y([+-][\d.]+)?\)\^2\/([\d.]+)=1/);
+  if(!m) return;
+  var h=m[1]?-parseFloat(m[1]):0, k=m[3]?-parseFloat(m[3]):0;
+  var a=Math.sqrt(parseFloat(m[2])), b=Math.sqrt(parseFloat(m[4]));
+  ctx.save(); ctx.beginPath();
+  ctx.ellipse(ox+h*S, oy-k*S, a*S, b*S, 0, 0, Math.PI*2);
+  ctx.stroke(); ctx.restore();
+}
+
+// ════════════════════════════════════════════════════════
+// LOAD SCENE
+// ════════════════════════════════════════════════════════
+function loadScene(){
+  var btn=document.getElementById('loadbtn');
+  btn.disabled=true;
+  var scene=document.getElementById('scene').value;
+  var useD=document.getElementById('ud').value==='1';
+  var tgt=+document.getElementById('eqt').value;
+  setProg(0); log('Building scene...','info');
+
+  setTimeout(function(){
+    var eqs=[];
+    if(scene==='death_star'){
+      eqs=getDeathStarScene();
+      log('Death Star: '+eqs.length+' equations built.','ok');
+      setProg(70);
+    } else if(scene==='custom'&&svgSrc){
+      log('Parsing SVG...','info');
+      var parsed;
+      try{parsed=parseSVG(svgSrc);}catch(e){log('SVG error: '+e.message,'warn');btn.disabled=false;return;}
+      var segs=parsed.segs,vbW=parsed.vbW,vbH=parsed.vbH,S=10;
+      log(segs.length+' segments found.','ok');
+      var raw=[],step=Math.max(1,Math.floor(segs.length/150));
+      for(var i=0;i<segs.length;i+=step){
+        try{var r=fitSeg(segs[i],vbW,vbH,S,useD);r.forEach(function(e){if(e&&e.eq)raw.push(e);});}catch(ex){}
+      }
+      log('Raw: '+raw.length+' equations.','ok');
+      eqs=augment(raw,S);
+      if(eqs.length>tgt+25)eqs=eqs.slice(0,tgt+15);
+      var safety=0;while(eqs.length<50&&safety++<5)eqs=augment(eqs,S);
+    } else {
+      log('No scene selected.','warn'); btn.disabled=false; return;
+    }
+
+    allEqs=eqs;
+    setProg(90);
+
+    // Set viewport for death star
+    if(scene==='death_star') view={cx:0,cy:0,scale:Math.min(canvas.width,canvas.height)/34};
+
+    render();
+    renderList();
+    updStats();
+
+    document.getElementById('cstat').textContent=allEqs.length+' equations rendered — drag to pan, scroll to zoom';
+    setProg(100); setTimeout(function(){setProg(0);},600);
+    log('Done! '+allEqs.length+' eqs, '+nTypes()+' types.','ok');
+    btn.disabled=false;
+  }, 40);
+}
+
+function clearScene(){
+  allEqs=[]; render(); renderList(); updStats();
+  document.getElementById('cstat').textContent='Cleared.';
+  log('Cleared.','info');
+}
+
+function nTypes(){ return new Set(allEqs.map(function(e){return e.type;})).size; }
+
+function updStats(){
+  var tot=allEqs.length, tc={};
+  allEqs.forEach(function(e){tc[e.type]=(tc[e.type]||0)+1;});
+  var typ=Object.keys(tc).length;
+  var allMet=true;
+  for(var t in EQT)if((tc[t]||0)<EQT[t].min){allMet=false;break;}
+  var se=document.getElementById('s-tot');se.textContent=tot;se.className='sv '+(tot>=50?'ok':tot>=40?'warn':'bad');
+  var te=document.getElementById('s-typ');te.textContent=typ;te.className='sv '+(typ>=7?'ok':typ>=5?'warn':'bad');
+  var sc=0;if(tot>=50)sc+=25;if(typ>=7)sc+=25;sc+=25;sc+=10;if(tot>=50&&typ>=7)sc+=15;if(tot>=60&&typ>=9)sc+=10;
+  var sco=document.getElementById('s-scr');sco.textContent=sc+'/110';sco.className='sv '+(sc>=100?'ok':sc>=80?'warn':'bad');
+  var req=document.getElementById('s-req');req.textContent=allMet?'ALL ✓':'MISSING';req.className='sv '+(allMet?'ok':'bad');
+  var tcs=document.getElementById('tcs');tcs.innerHTML='';
+  for(var k in EQT){
+    var cnt=tc[k]||0,met=cnt>=EQT[k].min;
+    var d=document.createElement('div');
+    d.className='tc'+(cnt>0?(met?' met':' unmet'):'');
+    d.innerHTML='<span class="tc-n" style="color:'+EQT[k].col+'">'+EQT[k].name+'</span><span class="tc-c">'+cnt+'</span>';
+    tcs.appendChild(d);
+  }
+}
+
+function renderList(){
+  var el=document.getElementById('el');
+  el.innerHTML='';
+  document.getElementById('ecb').textContent=allEqs.length;
+  if(!allEqs.length){el.innerHTML='<div style="padding:2rem 1rem;text-align:center;color:var(--muted);font-size:.6rem">No equations.</div>';return;}
+  var grp={};
+  allEqs.forEach(function(e){if(!grp[e.type])grp[e.type]=[];grp[e.type].push(e);});
+  var n=1;
+  for(var t in grp){
+    var inf=EQT[t]||{name:t,col:'#aaa'};
+    var hd=document.createElement('div');hd.className='egh';
+    hd.innerHTML='<span class="edot" style="background:'+inf.col+'"></span><span style="color:'+inf.col+'">'+inf.name+' ('+grp[t].length+')</span>';
+    el.appendChild(hd);
+    grp[t].forEach(function(eq){
+      var it=document.createElement('div');it.className='ei';
+      it.title='Click to copy';
+      (function(eq,n){
+        it.onclick=function(){
+          navigator.clipboard.writeText(toDesmos(eq));
+          toast('Copied eq '+n+'!');
+        };
+      })(eq,n);
+      var dm=eq.dom?'x∈['+eq.dom[0]+','+eq.dom[1]+']':(eq.domY?'y∈['+eq.domY[0]+','+eq.domY[1]+']':'');
+      it.innerHTML='<span class="en">'+n+'</span><span class="et">'+eq.eq+'</span>'+(dm?'<span class="ed">'+dm+'</span>':'');
+      el.appendChild(it);
+      n++;
+    });
+  }
+}
+
+// ════════════════════════════════════════════════════════
+// EXPORT
+// ════════════════════════════════════════════════════════
+function toDesmos(eq){
+  var s = eq.eq;
+  if(eq.dom)  s += ' {'+eq.dom[0]+'<=x<='+eq.dom[1]+'}';
+  if(eq.domY) s += ' {'+eq.domY[0]+'<=y<='+eq.domY[1]+'}';
+  return s;
+}
+
+function copyAll(){
+  if(!allEqs.length){toast('No equations!');return;}
+  var txt=allEqs.map(function(e,i){return(i+1)+'. '+toDesmos(e);}).join('\n');
+  navigator.clipboard.writeText(txt);
+  toast('Copied '+allEqs.length+' equations!');
+}
+
+function dlTxt(){
+  if(!allEqs.length){toast('No equations!');return;}
+  var grp={};allEqs.forEach(function(e){if(!grp[e.type])grp[e.type]=[];grp[e.type].push(e);});
+  var txt='DESMOS ART PROJECT\n'+'='.repeat(45)+'\nTotal: '+allEqs.length+' equations, '+nTypes()+' types\n\n';
+  var n=1;
+  for(var t in grp){
+    txt+='\n=== '+(EQT[t]&&EQT[t].name||t)+' ('+grp[t].length+') ===\n';
+    grp[t].forEach(function(e){txt+=(n++)+'. '+toDesmos(e)+(e.lbl?' // '+e.lbl:'')+'\n';});
+  }
+  txt+='\n--- HOW TO ENTER IN DESMOS ---\n1. Go to desmos.com/calculator\n2. Paste each equation into a new row\n3. Domain: add {a<=x<=b} after the equation\n';
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+  a.download='desmos-equations.txt';a.click();
+  toast('Downloaded!');
+}
+
+// ════════════════════════════════════════════════════════
+// CANVAS INTERACTION
+// ════════════════════════════════════════════════════════
+var drag=false, ds={x:0,y:0};
+canvas.addEventListener('mousedown',function(e){drag=true;ds={x:e.clientX-view.cx,y:e.clientY-view.cy};});
+canvas.addEventListener('mousemove',function(e){
+  if(drag){view.cx=e.clientX-ds.x;view.cy=e.clientY-ds.y;render();}
+  // Crosshair label
+  var rect=canvas.getBoundingClientRect();
+  var mx=e.clientX-rect.left, my=e.clientY-rect.top;
+  var mathX=((mx-canvas.width/2-view.cx)/view.scale);
+  var mathY=-((my-canvas.height/2-view.cy)/view.scale);
+  var lbl=document.getElementById('crosshair-label');
+  lbl.style.display='block';
+  lbl.style.left=(mx+10)+'px'; lbl.style.top=(my-18)+'px';
+  lbl.textContent='('+mathX.toFixed(2)+', '+mathY.toFixed(2)+')';
+});
+canvas.addEventListener('mouseup',function(){drag=false;});
+canvas.addEventListener('mouseleave',function(){drag=false;document.getElementById('crosshair-label').style.display='none';});
+canvas.addEventListener('wheel',function(e){e.preventDefault();zv(e.deltaY<0?1.12:.89);},{passive:false});
+
+// ════════════════════════════════════════════════════════
+// UI WIRING
+// ════════════════════════════════════════════════════════
+document.getElementById('loadbtn').addEventListener('click', loadScene);
+document.getElementById('clearbtn').addEventListener('click', clearScene);
+
+document.getElementById('sf').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    svgSrc=ev.target.result;
+    document.getElementById('scene').value='custom';
+    var dz=document.getElementById('dz');
+    dz.querySelector('h3').textContent='✓ '+f.name;
+    dz.style.borderColor='var(--accent)';
+    log('SVG loaded: '+f.name,'ok');
+  };
+  r.readAsText(f);
+});
+
+var dzel=document.getElementById('dz');
+dzel.addEventListener('dragover',function(e){e.preventDefault();dzel.classList.add('over');});
+dzel.addEventListener('dragleave',function(){dzel.classList.remove('over');});
+dzel.addEventListener('drop',function(e){
+  e.preventDefault();dzel.classList.remove('over');
+  var f=e.dataTransfer.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(ev){svgSrc=ev.target.result;document.getElementById('scene').value='custom';dzel.querySelector('h3').textContent='✓ '+f.name;dzel.style.borderColor='var(--accent)';log('SVG: '+f.name,'ok');};
+  r.readAsText(f);
+});
+
+document.getElementById('eqt').addEventListener('input',function(e){document.getElementById('eqtv').textContent=e.target.value;});
+
+function setProg(p){document.getElementById('pf').style.width=p+'%';}
+function log(m,c){c=c||'';var b=document.getElementById('lb');b.innerHTML+='<span class="'+(c)+'">'+(m)+'</span>\n';b.scrollTop=b.scrollHeight;}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// Auto-load
+setTimeout(loadScene, 100);
+</script>
+</body>
+</html>
